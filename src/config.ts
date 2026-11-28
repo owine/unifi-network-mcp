@@ -81,13 +81,13 @@ const configSchema = z.object({
     .describe("PEM certificate(s) to trust for the console, e.g. its own self-signed certificate"),
 }).refine((config) => config.verifySsl || config.caCert === undefined, {
   path: ["caCert"],
-  message: "UNIFI_NETWORK_CA_CERT pins a certificate to verify against; it cannot be combined with UNIFI_NETWORK_VERIFY_SSL=false",
+  error: "UNIFI_NETWORK_CA_CERT pins a certificate to verify against; it cannot be combined with UNIFI_NETWORK_VERIFY_SSL=false",
 }).refine((config) => config.verifySsl || !isSiteManagerHost(config.host), {
   // Opting out of verification is for local consoles with self-signed
   // certificates. A Site Manager key reaches every console on the account
   // and crosses the internet, so it never goes out unverified.
   path: ["verifySsl"],
-  message: "TLS verification cannot be disabled for api.ui.com; unset UNIFI_NETWORK_VERIFY_SSL",
+  error: "TLS verification cannot be disabled for api.ui.com; unset UNIFI_NETWORK_VERIFY_SSL",
 });
 
 export type Config = z.infer<typeof configSchema>;
