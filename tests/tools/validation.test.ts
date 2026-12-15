@@ -100,6 +100,10 @@ describe("optional dryRun field", () => {
     "unifi_create_voucher",
     "unifi_delete_voucher",
     "unifi_bulk_delete_vouchers",
+    "unifi_end_hotspot_guest_access",
+    "unifi_bulk_end_hotspot_guest_access",
+    "unifi_issue_personal_wifi_password",
+    "unifi_revoke_personal_wifi_password",
   ];
 
   for (const toolName of toolsWithDryRun) {
@@ -140,6 +144,7 @@ describe("optional confirm field", () => {
     "unifi_delete_wifi",
     "unifi_delete_voucher",
     "unifi_bulk_delete_vouchers",
+    "unifi_bulk_end_hotspot_guest_access",
     "unifi_delete_firewall_zone",
     "unifi_delete_firewall_policy",
     "unifi_delete_acl_rule",
@@ -379,6 +384,13 @@ function buildMinimalInput(toolName: string): Record<string, unknown> {
       siteId: "site1",
       filter: "expired.eq(true)",
     },
+    unifi_end_hotspot_guest_access: { siteId: "site1", guestId: "g1" },
+    unifi_bulk_end_hotspot_guest_access: {
+      siteId: "site1",
+      filter: "guestDetails.roomNumber.eq('101')",
+    },
+    unifi_issue_personal_wifi_password: { siteId: "site1", guestId: "g1" },
+    unifi_revoke_personal_wifi_password: { siteId: "site1", guestId: "g1" },
     unifi_delete_firewall_zone: { siteId: "site1", firewallZoneId: "zone1" },
     unifi_delete_firewall_policy: {
       siteId: "site1",

@@ -128,7 +128,7 @@ This server provides layered safety controls for responsible operation:
 - **Confirmation for changes that open access** — Some routine write tools ask for `confirm: true` only when a particular change can let traffic or guests in: a firewall policy or ACL rule that ALLOWs traffic (created, switched on, or switched to ALLOW), disabling a policy or rule that blocks, changing what an enabled policy or rule matches (widening an ALLOW and narrowing a BLOCK both let more through), a reorder that moves an ALLOW ahead of a BLOCK it used to follow, creating or switching on an open SSID or changing an open SSID's network, captive portal, client isolation or client filtering, changing an SSID's security type, and creating a large batch of vouchers (`unifi_create_voucher`'s `confirm` parameter states the threshold). Each is judged on the resource as the change would leave it, so the update, patch and reorder tools read it first. Without it the call returns an error naming the change; a dry run never needs it, and reports the reason in `confirmationRequired`
 - **Dry-run support** — Every write tool accepts an optional `dryRun: true` parameter that returns a preview of the HTTP request (method, path, body) without making any changes
 - **Safe partial updates** — The UniFi PUT endpoints for WiFi broadcasts, networks, firewall policies, ACL rules and DNS policies replace the whole resource, and some fields reset when omitted (a missing `dhcpGuarding` disables DHCP guarding). Their update tools read the current resource, keep every documented body field, and overlay only the top-level fields you pass, so omitted fields keep their current values. A field you pass replaces the current one whole — nested objects such as `ipv4Configuration`, `securityConfiguration` or a policy's `source` are not deep-merged, so start from what the get tool returns. Pass `null` to clear an optional field. Parallel updates to one resource run one at a time. The dry-run preview shows the merged body (the read still happens)
-- **Secret redaction** — WiFi passphrases (including per-VLAN PPSK keys) are returned as `[REDACTED]` unless the caller passes `includeSecrets: true` to `unifi_list_wifi` / `unifi_get_wifi`. Write-tool echoes and dry-run previews are always redacted, and an update that echoes back `[REDACTED]` keeps the stored passphrase
+- **Secret redaction** — WiFi passphrases (including per-VLAN PPSK keys) are returned as `[REDACTED]` unless the caller passes `includeSecrets: true` to `unifi_list_wifi` / `unifi_get_wifi`. Write-tool echoes and dry-run previews are always redacted, and an update that echoes back `[REDACTED]` keeps the stored passphrase. Hotspot guests' personal WiFi passwords are redacted the same way, by `unifi_list_hotspot_guests`, `unifi_get_hotspot_guest` and `unifi_issue_personal_wifi_password`, unless the caller passes `includeSecrets: true`
 - **Request allowlist** — Every request the server makes, reads included, is checked before it is sent against a fixed list of the methods and paths the tools use. Anything else, such as a path with `..` or encoded characters, another application on the console, or a write the server is not set up to make, is refused and never reaches the console
 - **Operator limits for write mode** — `UNIFI_NETWORK_WRITE_TOOLS` loads only the write tools you name, writes that could let traffic in from the WAN are refused outright, and `UNIFI_NETWORK_WRITE_LOG` keeps a record of every write call. See [Limiting write mode](#limiting-write-mode)
 
@@ -292,6 +292,16 @@ The schemas live in `src/utils/output-schemas.ts`. They deliberately use a **loo
 | `unifi_create_voucher` | Create hotspot vouchers |
 | `unifi_delete_voucher` | **DESTRUCTIVE:** Delete a hotspot voucher |
 | `unifi_bulk_delete_vouchers` | **DESTRUCTIVE:** Bulk delete vouchers matching a filter |
+
+### Hotspot Guests
+| Tool | Description |
+|---|---|
+| `unifi_list_hotspot_guests` | List guests with active Hotspot access (personal WiFi passwords redacted unless `includeSecrets: true`) |
+| `unifi_get_hotspot_guest` | Get a Hotspot guest by ID (personal WiFi password redacted unless `includeSecrets: true`) |
+| `unifi_end_hotspot_guest_access` | End one guest's Hotspot access and disconnect the device |
+| `unifi_bulk_end_hotspot_guest_access` | **DESTRUCTIVE:** End Hotspot access for every guest device matching a filter (e.g. a room or a voucher) |
+| `unifi_issue_personal_wifi_password` | Issue a guest a new generated personal WiFi password, replacing the current one |
+| `unifi_revoke_personal_wifi_password` | Revoke a guest's personal WiFi password |
 
 ### Firewall Zones & Policies
 | Tool | Description |

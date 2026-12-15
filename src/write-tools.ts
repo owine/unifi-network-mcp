@@ -9,7 +9,11 @@ export const WRITE_TOOL_GROUPS = {
   clients: ["unifi_authorize_guest", "unifi_unauthorize_guest"],
   networks: ["unifi_create_network", "unifi_update_network", "unifi_delete_network"],
   wifi: ["unifi_create_wifi", "unifi_update_wifi", "unifi_delete_wifi"],
-  hotspot: ["unifi_create_voucher", "unifi_delete_voucher", "unifi_bulk_delete_vouchers"],
+  hotspot: [
+    "unifi_create_voucher", "unifi_delete_voucher", "unifi_bulk_delete_vouchers",
+    "unifi_end_hotspot_guest_access", "unifi_bulk_end_hotspot_guest_access",
+    "unifi_issue_personal_wifi_password", "unifi_revoke_personal_wifi_password",
+  ],
   firewall: [
     "unifi_create_firewall_zone", "unifi_update_firewall_zone", "unifi_delete_firewall_zone",
     "unifi_create_firewall_policy", "unifi_update_firewall_policy", "unifi_patch_firewall_policy",

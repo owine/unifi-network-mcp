@@ -55,7 +55,7 @@ function controller(method: string, path: string): unknown {
   if (/\/dns\/policies\/[^/]+$/.test(path)) {
     return { id: "d1", type: "A_RECORD", enabled: true, domain: "nas.example.com", ipv4Address: "192.0.2.10", ttlSeconds: 60 };
   }
-  if (/\/(sites|devices|clients|networks|broadcasts|vouchers|zones|policies|acl-rules|switch-stacks|mc-lag-domains|lags|lists|wans|tunnels|servers|profiles|tags|categories|applications|countries|pending-devices)$/.test(path)) {
+  if (/\/(sites|devices|clients|networks|broadcasts|vouchers|guests|zones|policies|acl-rules|switch-stacks|mc-lag-domains|lags|lists|wans|tunnels|servers|profiles|tags|categories|applications|countries|pending-devices)$/.test(path)) {
     return page([]);
   }
   return { id: "id1" };
@@ -71,6 +71,7 @@ const overrides: Record<string, Record<string, unknown>> = {
   unifi_delete_firewall_zone: { firewallZoneId: "zone-int" },
   unifi_reorder_firewall_policies: { sourceFirewallZoneId: "zone-int", destinationFirewallZoneId: "zone-ext" },
   unifi_bulk_delete_vouchers: { filter: "expired.eq(true)" },
+  unifi_bulk_end_hotspot_guest_access: { filter: "guestDetails.roomNumber.eq('101')" },
 };
 
 /** A value for every required input: the first candidate the field accepts. */

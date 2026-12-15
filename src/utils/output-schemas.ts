@@ -235,6 +235,50 @@ const Voucher = z
   })
   .loose();
 
+// Hotspot guests (11.1.61+). Shapes are from the 11.2.48 docs sample, which
+// renders the full row. Live-verified on 11.2.48 for captive-portal guests
+// only: authorizationMethod "OTHER" (not in the docs sample), and voucherId,
+// usage, guestDetails and personalWifiPassword omitted rather than null.
+// Strings stay nullish anyway, since voucher and password rows are unverified. roomNumber is a number in the response sample but a STRING
+// in the filter table, so it is left untyped.
+const PersonalWifiPassword = z
+  .object({
+    ssid: z.string().nullish(),
+    chosenByGuest: z.boolean().nullish(),
+    password: z.string().nullish(),
+  })
+  .loose();
+
+const HotspotGuest = z
+  .object({
+    id: z.string(),
+    macAddress: z.string().nullish(),
+    authorization: z
+      .object({
+        authorizedAt: z.string().nullish(),
+        authorizationMethod: z.string().nullish(),
+        expiresAt: z.string().nullish(),
+        voucherId: z.string().nullish(),
+        dataUsageLimitMBytes: z.unknown().optional(),
+        rxRateLimitKbps: z.unknown().optional(),
+        txRateLimitKbps: z.unknown().optional(),
+        usage: z.unknown().optional(),
+      })
+      .loose()
+      .nullish(),
+    guestDetails: z
+      .object({
+        roomNumber: z.unknown().optional(),
+        firstName: z.string().nullish(),
+        lastName: z.string().nullish(),
+        email: z.string().nullish(),
+      })
+      .loose()
+      .nullish(),
+    personalWifiPassword: PersonalWifiPassword.nullish(),
+  })
+  .loose();
+
 const FirewallZone = z
   .object({
     id: z.string(),
@@ -520,6 +564,15 @@ export const listVouchersOutputSchema = {
 export const createVouchersOutputSchema = {
   vouchers: z.array(Voucher),
 } as const;
+
+export const hotspotGuestOutputSchema = HotspotGuest.shape;
+
+export const listHotspotGuestsOutputSchema = {
+  ...PaginationFields,
+  data: z.array(HotspotGuest),
+} as const;
+
+export const personalWifiPasswordOutputSchema = PersonalWifiPassword.shape;
 
 export const firewallZoneOutputSchema = FirewallZone.shape;
 
