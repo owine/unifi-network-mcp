@@ -121,6 +121,14 @@ export const ROUTES: readonly Route[] = [
   { method: "DELETE", template: v1("/sites/{id}/hotspot/vouchers/{id}"), tools: ["unifi_delete_voucher"] },
   { method: "DELETE", template: v1("/sites/{id}/hotspot/vouchers"), query: ["filter"], requiredQuery: ["filter"], tools: ["unifi_bulk_delete_vouchers"] },
 
+  // Hotspot guests
+  { method: "GET", template: v1("/sites/{id}/hotspot/guests"), query: PAGE },
+  { method: "GET", template: v1("/sites/{id}/hotspot/guests/{id}") },
+  { method: "DELETE", template: v1("/sites/{id}/hotspot/guests/{id}"), tools: ["unifi_end_hotspot_guest_access"] },
+  { method: "DELETE", template: v1("/sites/{id}/hotspot/guests"), query: ["filter"], requiredQuery: ["filter"], tools: ["unifi_bulk_end_hotspot_guest_access"] },
+  { method: "POST", template: v1("/sites/{id}/hotspot/guests/{id}/personal-wifi-password"), tools: ["unifi_issue_personal_wifi_password"] },
+  { method: "DELETE", template: v1("/sites/{id}/hotspot/guests/{id}/personal-wifi-password"), tools: ["unifi_revoke_personal_wifi_password"] },
+
   // Firewall zones and policies
   { method: "GET", template: v1("/sites/{id}/firewall/zones"), query: PAGE },
   { method: "GET", template: v1("/sites/{id}/firewall/zones/{id}") },

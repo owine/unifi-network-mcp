@@ -5,6 +5,7 @@ import { formatSuccess, formatError } from "../utils/responses.js";
 import { buildQuery } from "../utils/query.js";
 import {
   READ_ONLY,
+  WRITE,
   WRITE_NOT_IDEMPOTENT,
   DESTRUCTIVE,
   formatDryRun,
@@ -16,11 +17,23 @@ import {
   listVouchersOutputSchema,
   voucherOutputSchema,
   createVouchersOutputSchema,
+  hotspotGuestOutputSchema,
+  listHotspotGuestsOutputSchema,
+  personalWifiPasswordOutputSchema,
   writeResult,
 } from "../utils/output-schemas.js";
 import { resourceId } from "../utils/params.js";
+import { redactSecrets, REDACTED } from "../utils/secrets.js";
 
 const VOUCHER_BATCH_WITHOUT_CONFIRM = 10;
+
+const includeSecrets = z
+  .boolean()
+  .optional()
+  .describe(`Return personal WiFi passwords in plaintext instead of "${REDACTED}" (default: false). Only set this when the user explicitly needs the password, e.g. to hand it to the guest.`);
+
+const GUEST_FILTER_FIELDS =
+  "Filterable: id, macAddress (eq/ne/in/notIn), authorization.authorizedAt and authorization.expiresAt (eq/ne/gt/ge/lt/le), authorization.voucherId and guestDetails.roomNumber (also isNull/isNotNull).";
 
 export function registerHotspotTools(
   server: McpServer,
@@ -86,6 +99,53 @@ export function registerHotspotTools(
           `/sites/${siteId}/hotspot/vouchers/${voucherId}`
         );
         return formatSuccess(data, { structured: true });
+      } catch (err) {
+        return formatError(err);
+      }
+    }
+  );
+
+  server.registerTool(
+    "unifi_list_hotspot_guests",
+    {
+      description: `List the guests whose Hotspot access is active, earliest sign-in first; each entry is one guest authorization. Returns: id, macAddress, authorization (authorizedAt, authorizationMethod, expiresAt, voucherId, dataUsageLimitMBytes, rxRateLimitKbps, txRateLimitKbps, usage), guestDetails (roomNumber, firstName, lastName, email), personalWifiPassword (ssid, chosenByGuest, password). Absent fields are omitted: a captive-portal guest (authorizationMethod OTHER) has no voucherId, usage, guestDetails or personalWifiPassword. The API omits a password the guest chose; any other is returned as "${REDACTED}" unless includeSecrets is true. At most 10,000 matching guests are returned, dropping those whose access ends soonest: narrow with an authorization.expiresAt or authorization.authorizedAt filter. ${GUEST_FILTER_FIELDS}`,
+      inputSchema: {
+        siteId: resourceId().describe("Site ID"),
+        offset: z.number().int().nonnegative().optional().describe("Number of records to skip"),
+        limit: z.number().int().min(0).max(200).optional().describe("Number of records to return (API default: 25)"),
+        filter: z.string().optional().describe("Filter expression, e.g. guestDetails.roomNumber.eq('101')"),
+        includeSecrets,
+      },
+      outputSchema: listHotspotGuestsOutputSchema,
+      annotations: READ_ONLY,
+    },
+    async ({ siteId, offset, limit, filter, includeSecrets }) => {
+      try {
+        const query = buildQuery({ offset, limit, filter });
+        const data = await client.get(`/sites/${siteId}/hotspot/guests${query}`);
+        return formatSuccess(includeSecrets ? data : redactSecrets(data), { structured: true });
+      } catch (err) {
+        return formatError(err);
+      }
+    }
+  );
+
+  server.registerTool(
+    "unifi_get_hotspot_guest",
+    {
+      description: `Get a guest whose Hotspot access is active (same fields as the list entry; personal WiFi password "${REDACTED}" unless includeSecrets is true).`,
+      inputSchema: {
+        siteId: resourceId().describe("Site ID"),
+        guestId: resourceId().describe("Hotspot guest ID, from unifi_list_hotspot_guests"),
+        includeSecrets,
+      },
+      outputSchema: hotspotGuestOutputSchema,
+      annotations: READ_ONLY,
+    },
+    async ({ siteId, guestId, includeSecrets }) => {
+      try {
+        const data = await client.get(`/sites/${siteId}/hotspot/guests/${guestId}`);
+        return formatSuccess(includeSecrets ? data : redactSecrets(data), { structured: true });
       } catch (err) {
         return formatError(err);
       }
@@ -260,6 +320,112 @@ export function registerHotspotTools(
 
         const query = buildQuery({ filter });
         const path = `/sites/${siteId}/hotspot/vouchers${query}`;
+        if (dryRun) return formatDryRun("DELETE", path);
+        const data = await client.delete(path);
+        return formatSuccess(data);
+      } catch (err) {
+        return formatError(err);
+      }
+    }
+  );
+
+  server.registerTool(
+    "unifi_end_hotspot_guest_access",
+    {
+      description: "End a Hotspot guest's network access, also when the device is offline: every active authorization of the device ends and it is disconnected. The guest stays in the Hotspot guest history. Returns: unauthorizedGuestDeviceCount.",
+      inputSchema: {
+        siteId: resourceId().describe("Site ID"),
+        guestId: resourceId().describe("Hotspot guest ID, from unifi_list_hotspot_guests"),
+        dryRun: z.boolean().optional().describe("Preview this action without executing it"),
+      },
+      annotations: WRITE,
+    },
+    async ({ siteId, guestId, dryRun }) => {
+      try {
+        const path = `/sites/${siteId}/hotspot/guests/${guestId}`;
+        if (dryRun) return formatDryRun("DELETE", path);
+        const data = await client.delete(path);
+        return formatSuccess(data);
+      } catch (err) {
+        return formatError(err);
+      }
+    }
+  );
+
+  server.registerTool(
+    "unifi_bulk_end_hotspot_guest_access",
+    {
+      description: `DESTRUCTIVE: End network access for every Hotspot guest device matching a filter, e.g. a room or a voucher's guests. Each call ends at most 500 devices: repeat until unauthorizedGuestDeviceCount is 0 (a failed call is safe to repeat). To end a voucher's guests, do it before deleting the voucher, as its guests stop matching authorization.voucherId once it is gone. The dry run shows only the request, not which guests match: call unifi_list_hotspot_guests with the same filter first. ${GUEST_FILTER_FIELDS} Returns: unauthorizedGuestDeviceCount.`,
+      inputSchema: {
+        siteId: resourceId().describe("Site ID"),
+        filter: z
+          .string()
+          .trim()
+          .min(1)
+          .describe("Required filter expression, e.g. guestDetails.roomNumber.eq('101') or authorization.voucherId.eq('<voucher ID>')"),
+        confirm: confirmDestructive(),
+        dryRun: z.boolean().optional().describe("Preview this action without executing it"),
+      },
+      annotations: DESTRUCTIVE,
+    },
+    async ({ siteId, filter, confirm, dryRun }) => {
+      try {
+        const guard = dryRun ? null : requireConfirmation(
+          confirm,
+          "This will end network access for every Hotspot guest device matching the filter"
+        );
+        if (guard) return guard;
+
+        const query = buildQuery({ filter });
+        const path = `/sites/${siteId}/hotspot/guests${query}`;
+        if (dryRun) return formatDryRun("DELETE", path);
+        const data = await client.delete(path);
+        return formatSuccess(data);
+      } catch (err) {
+        return formatError(err);
+      }
+    }
+  );
+
+  server.registerTool(
+    "unifi_issue_personal_wifi_password",
+    {
+      description: `Give a Hotspot guest a new generated personal WiFi password, also when they have none yet. Within seconds it replaces their current one on the access points, so the old password stops working. Fails with 409 when no password can be issued: personal WiFi passwords are off, their WiFi cannot be used, or the site is at its limit of active personal WiFi passwords. Returns: ssid, chosenByGuest, password ("${REDACTED}" unless includeSecrets is true; unifi_get_hotspot_guest returns it later). Idempotency: not safe to retry — each call issues a new password.`,
+      inputSchema: {
+        siteId: resourceId().describe("Site ID"),
+        guestId: resourceId().describe("Hotspot guest ID, from unifi_list_hotspot_guests"),
+        includeSecrets,
+        dryRun: z.boolean().optional().describe("Preview this action without executing it"),
+      },
+      outputSchema: writeResult(personalWifiPasswordOutputSchema),
+      annotations: WRITE_NOT_IDEMPOTENT,
+    },
+    async ({ siteId, guestId, includeSecrets, dryRun }) => {
+      try {
+        const path = `/sites/${siteId}/hotspot/guests/${guestId}/personal-wifi-password`;
+        if (dryRun) return formatDryRun("POST", path);
+        const data = await client.post(path);
+        return formatSuccess(includeSecrets ? data : redactSecrets(data), { structured: true });
+      } catch (err) {
+        return formatError(err);
+      }
+    }
+  );
+
+  server.registerTool(
+    "unifi_revoke_personal_wifi_password",
+    {
+      description: "Remove a Hotspot guest's personal WiFi password; within seconds it stops letting devices join. The guest's Hotspot access stays, and while it lasts they can get a new password from the Hotspot portal: to stop that, use unifi_end_hotspot_guest_access.",
+      inputSchema: {
+        siteId: resourceId().describe("Site ID"),
+        guestId: resourceId().describe("Hotspot guest ID, from unifi_list_hotspot_guests"),
+        dryRun: z.boolean().optional().describe("Preview this action without executing it"),
+      },
+      annotations: WRITE,
+    },
+    async ({ siteId, guestId, dryRun }) => {
+      try {
+        const path = `/sites/${siteId}/hotspot/guests/${guestId}/personal-wifi-password`;
         if (dryRun) return formatDryRun("DELETE", path);
         const data = await client.delete(path);
         return formatSuccess(data);

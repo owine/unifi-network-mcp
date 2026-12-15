@@ -61,13 +61,13 @@ describe("safety compliance", () => {
     expect(destructiveTools.length).toBeGreaterThan(0);
   });
 
-  it("should register exactly 82 tools in read+write mode", () => {
-    expect(allTools.length).toBe(82);
+  it("should register exactly 88 tools in read+write mode", () => {
+    expect(allTools.length).toBe(88);
   });
 
-  it("should register exactly 49 tools in read-only mode", () => {
+  it("should register exactly 51 tools in read-only mode", () => {
     const readOnlyModeTools = collectTools(true);
-    expect(readOnlyModeTools.length).toBe(49);
+    expect(readOnlyModeTools.length).toBe(51);
   });
 
   // ── Read-only tools: no safety guards ──────────────────────────────
