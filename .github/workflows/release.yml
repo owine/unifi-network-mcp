@@ -111,6 +111,7 @@ jobs:
         with:
           node-version: ${{ needs.build.outputs.node-version }}
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
       # A re-run after a partial failure must not fail on, or replace, a
       # version that already reached npm.
       - id: published
