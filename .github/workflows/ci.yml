@@ -73,7 +73,10 @@ jobs:
   test:
     needs: [test-matrix, package]
     if: always()
-    runs-on: ubuntu-26.04
+    # A light shell job: ubuntu-slim, a floating label Renovate deliberately
+    # doesn't track. Slim kills a job at 15 min.
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
     steps:
       - name: Verify matrix and package succeeded
         env:
