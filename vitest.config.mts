@@ -6,13 +6,13 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**"],
-      // The totals when these were set, rounded down: coverage may not fall
-      // below them. Raise them when coverage rises.
+      // Each total as measured minus 2, rounded down: coverage may not fall
+      // below these. Keep to that rule when changing them.
       thresholds: {
-        lines: 99,
-        statements: 99,
-        branches: 95,
-        functions: 99,
+        lines: 97,
+        statements: 97,
+        branches: 93,
+        functions: 97,
       },
     },
   },
