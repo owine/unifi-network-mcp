@@ -13,7 +13,9 @@ concurrency:
 
 jobs:
   update-draft:
-    runs-on: ubuntu-26.04
+    # A light API job: ubuntu-slim, the 1-vCPU container runner. Its label
+    # floats (no OS version in it), and Renovate deliberately doesn't track it.
+    runs-on: ubuntu-slim
     timeout-minutes: 10
     permissions:
       contents: write
