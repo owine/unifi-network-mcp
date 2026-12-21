@@ -2,6 +2,15 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { createMockServer, createMockClient, mockFn, parseInputSchema } from "./_helpers.js";
 import { registerAclTools } from "../../src/tools/acl.js";
 
+const WRITE_METHODS = ["post", "put", "patch", "delete"] as const;
+
+/** Asserts `method` ran once (no retry) and no other write method ran at all. */
+function expectOnlyWrite(client: ReturnType<typeof createMockClient>, method: (typeof WRITE_METHODS)[number]) {
+  for (const other of WRITE_METHODS) {
+    expect(mockFn(client, other)).toHaveBeenCalledTimes(other === method ? 1 : 0);
+  }
+}
+
 describe("registerAclTools", () => {
   let server: ReturnType<typeof createMockServer>["server"];
   let handlers: ReturnType<typeof createMockServer>["handlers"];
@@ -242,7 +251,7 @@ describe("registerAclTools", () => {
         });
       });
 
-      it("should return error when client.post fails", async () => {
+      it("should return error and write nothing further when client.post fails", async () => {
         const testError = new Error("Failed to create rule");
         mockFn(client, "post").mockRejectedValue(testError);
 
@@ -250,12 +259,14 @@ describe("registerAclTools", () => {
         const result = await handler({
           siteId: "site123",
           type: "IPV4",
-          name: "Allow HTTP",
+          name: "Block HTTP",
           enabled: true,
-          action: "ALLOW",
+          action: "BLOCK",
         });
 
         expect(result.isError).toBe(true);
+        expect(result.content[0].text).toContain("Failed to create rule");
+        expectOnlyWrite(client, "post");
       });
 
       it("should return dry run preview when dryRun=true", async () => {
@@ -412,6 +423,20 @@ describe("registerAclTools", () => {
       it("accepts a partial update and a null filter via schema", () => {
         const schema = parseInputSchema(configs, "unifi_update_acl_rule");
         expect(schema.safeParse({ siteId: "site1", aclRuleId: "rule1", name: "x", protocolFilter: null }).success).toBe(true);
+      });
+
+      it("should refuse to PUT when the current rule lacks required fields", async () => {
+        const incomplete = Object.fromEntries(
+          Object.entries(currentRule).filter(([field]) => !["enabled", "action"].includes(field))
+        );
+        mockFn(client, "get").mockResolvedValue(incomplete);
+
+        const result = await handlers.get("unifi_update_acl_rule")({ siteId: "site123", aclRuleId: "rule1", name: "Renamed" });
+
+        expect(mockFn(client, "get")).toHaveBeenCalledWith("/sites/site123/acl-rules/rule1");
+        expect(mockFn(client, "put")).not.toHaveBeenCalled();
+        expect(result.isError).toBe(true);
+        expect(result.content[0].text).toContain("Missing required fields: enabled, action");
       });
 
       it("should return error when client.put fails", async () => {
