@@ -53,7 +53,18 @@ jobs:
           cache: true
           require-lockfile: true
       - run: pnpm run build
-      - run: pnpm test
+      # The leg on the .nvmrc Node line also enforces the coverage thresholds
+      # in vitest.config.mts. Majors are compared so a patch bump landing in
+      # .nvmrc and the matrix in separate PRs cannot skip it.
+      - name: Test (with coverage on the .nvmrc Node line)
+        env:
+          NODE_VERSION: ${{ matrix.node-version }}
+        run: |
+          if [ "${NODE_VERSION%%.*}" = "$(cut -d. -f1 .nvmrc)" ]; then
+            pnpm run test:coverage
+          else
+            pnpm test
+          fi
 
   # Pack the package as npm would publish it, install the tarball into an
   # empty project and check the installed binary serves tools over stdio.

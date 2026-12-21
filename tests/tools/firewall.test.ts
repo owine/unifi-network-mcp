@@ -2,6 +2,15 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { createMockServer, createMockClient, mockFn, parseInputSchema, answerWanLookups } from "./_helpers.js";
 import { registerFirewallTools } from "../../src/tools/firewall.js";
 
+const WRITE_METHODS = ["post", "put", "patch", "delete"] as const;
+
+/** Asserts `method` ran once (no retry) and no other write method ran at all. */
+function expectOnlyWrite(client: ReturnType<typeof createMockClient>, method: (typeof WRITE_METHODS)[number]) {
+  for (const other of WRITE_METHODS) {
+    expect(mockFn(client, other)).toHaveBeenCalledTimes(other === method ? 1 : 0);
+  }
+}
+
 describe("registerFirewallTools", () => {
   let server: ReturnType<typeof createMockServer>["server"];
   let handlers: ReturnType<typeof createMockServer>["handlers"];
@@ -517,6 +526,19 @@ describe("registerFirewallTools", () => {
         expect(mockFn(client, "post")).not.toHaveBeenCalled();
         expect(result.content[0].text).toContain('"dryRun":true');
       });
+
+      it("should return error and write nothing further when client.post fails", async () => {
+        mockFn(client, "post").mockRejectedValue(new Error("HTTP 400: bad request"));
+
+        const result = await handlers.get("unifi_create_firewall_policy")({
+          siteId: "site123",
+          policy: { name: "Block SSH", action: { type: "BLOCK" } },
+        });
+
+        expect(result.isError).toBe(true);
+        expect(result.content[0].text).toContain("HTTP 400");
+        expectOnlyWrite(client, "post");
+      });
     });
 
     describe("unifi_update_firewall_policy", () => {
@@ -645,6 +667,24 @@ describe("registerFirewallTools", () => {
         expect(result.isError).toBe(true);
         expect(result.content[0].text).toContain("HTTP 400");
       });
+
+      it("should refuse to PUT when the current policy lacks required fields", async () => {
+        const incomplete = Object.fromEntries(
+          Object.entries(currentPolicy).filter(([field]) => !["ipProtocolScope", "loggingEnabled"].includes(field))
+        );
+        answerWanLookups(client, incomplete);
+
+        const result = await handlers.get("unifi_update_firewall_policy")({
+          siteId: "site123",
+          firewallPolicyId: "policy1",
+          policy: { name: "Allow SSH Updated" },
+        });
+
+        expect(mockFn(client, "get")).toHaveBeenCalledWith(path);
+        expect(mockFn(client, "put")).not.toHaveBeenCalled();
+        expect(result.isError).toBe(true);
+        expect(result.content[0].text).toContain("Missing required fields: ipProtocolScope, loggingEnabled");
+      });
     });
 
     describe("unifi_patch_firewall_policy", () => {
@@ -761,6 +801,20 @@ describe("registerFirewallTools", () => {
         expect(result.isError).toBe(true);
         expect(result.content[0].text).toContain("requires explicit confirmation");
       });
+
+      it("should return error and write nothing further when client.delete fails", async () => {
+        mockFn(client, "delete").mockRejectedValue(new Error("HTTP 404: not found"));
+
+        const result = await handlers.get("unifi_delete_firewall_policy")({
+          siteId: "site123",
+          firewallPolicyId: "policy1",
+          confirm: true,
+        });
+
+        expect(result.isError).toBe(true);
+        expect(result.content[0].text).toContain("HTTP 404");
+        expectOnlyWrite(client, "delete");
+      });
     });
 
     describe("unifi_reorder_firewall_policies", () => {
@@ -817,6 +871,27 @@ describe("registerFirewallTools", () => {
 
         expect(mockFn(client, "put")).not.toHaveBeenCalled();
         expect(result.content[0].text).toContain('"dryRun":true');
+      });
+
+      it("should return error and write nothing further when client.put fails", async () => {
+        mockFn(client, "put").mockRejectedValue(new Error("HTTP 409: conflict"));
+        const ordering = {
+          beforeSystemDefined: ["policy1"],
+          afterSystemDefined: ["policy2"],
+        };
+        // The current order, read to judge the reorder; unchanged here.
+        answerWanLookups(client, { orderedFirewallPolicyIds: ordering });
+
+        const result = await handlers.get("unifi_reorder_firewall_policies")({
+          siteId: "site123",
+          sourceFirewallZoneId: "zone1",
+          destinationFirewallZoneId: "zone2",
+          orderedFirewallPolicyIds: ordering,
+        });
+
+        expect(result.isError).toBe(true);
+        expect(result.content[0].text).toContain("HTTP 409");
+        expectOnlyWrite(client, "put");
       });
     });
   });
