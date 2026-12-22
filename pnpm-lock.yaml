@@ -1216,8 +1216,8 @@ packages:
     resolution: {integrity: sha512-iPZK6eYjbxRu3uB4/WZ3EsEIMJFMqAoopl3R+zuq0UjcAm/MO6KCweDgPfP3elTztoKP3KtnVHxTn2NHBSDVUw==}
     engines: {node: '>=10'}
 
-  magic-string@1.5.1:
-    resolution: {integrity: sha512-moag5MKy0yEu7j9XCuhob2sKCCnflNEAS3hIDi1Pra8zmU+V+A2rLXYzIvibdYWyAXW6ZPhYBMcgGsweR+uEWA==}
+  magic-string@1.5.2:
+    resolution: {integrity: sha512-2qRBu+k3e4ZLm5+37y3SCuyZTKnb0wu+yl31AHzCOS18Ys4KU4KRhcVb07LEGwiU7biGuHR1Bc6bWlovOUByaA==}
 
   magicast@0.5.5:
     resolution: {integrity: sha512-UicdXN8zQ3JHlxVq+28afMXPr1z7WNY6+7EJnzTdQWkTAlMLF5fNCCKxJHBQwGaNGR11581EiQmQzx73+MvszA==}
@@ -1242,8 +1242,8 @@ packages:
     resolution: {integrity: sha512-Lbgzdk0h4juoQ9fCKXW4by0UJqj+nOOrI9MJ1sSj4nI8aI2eo1qmvQEie4VD1glsS250n15LsWsYtCugiStS5A==}
     engines: {node: '>=18'}
 
-  minimatch@11.0.19:
-    resolution: {integrity: sha512-k74Kq8GIMPEh/ygepGxIYNv/AMT1lf98ckFRB9HnSAkGdEjyXih2Y+kb/jGLU8myZtadZa2ldDunKROH4rEn6Q==}
+  minimatch@11.0.20:
+    resolution: {integrity: sha512-X7fy4MvfXcAfczUoo+PJm3HGgJQW6AeDXTjrfTSj3CQe7kWrSP34FataWix0jI5+nyhWFoLtnP9nuyKWjpOqhw==}
     engines: {node: 20 || >=22}
 
   ms@2.1.3:
@@ -1645,7 +1645,7 @@ snapshots:
     dependencies:
       '@eslint/object-schema': 3.0.5
       debug: 4.4.3
-      minimatch: 11.0.19
+      minimatch: 11.0.20
     transitivePeerDependencies:
       - supports-color
 
@@ -1871,7 +1871,7 @@ snapshots:
       '@typescript-eslint/types': 8.76.0
       '@typescript-eslint/visitor-keys': 8.76.0
       debug: 4.4.3
-      minimatch: 11.0.19
+      minimatch: 11.0.20
       semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(@typescript/typescript6@6.0.2)
@@ -1989,7 +1989,7 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
-      magic-string: 1.5.1
+      magic-string: 1.5.2
     optionalDependencies:
       vite: 8.4.4(@types/node@26.6.12)
 
@@ -2167,7 +2167,7 @@ snapshots:
       imurmurhash: 0.1.4
       is-glob: 4.0.3
       json-stable-stringify-without-jsonify: 1.0.1
-      minimatch: 11.0.19
+      minimatch: 11.0.20
       natural-compare: 1.4.0
       optionator: 0.9.4
     transitivePeerDependencies:
@@ -2490,7 +2490,7 @@ snapshots:
     dependencies:
       p-locate: 5.0.0
 
-  magic-string@1.5.1:
+  magic-string@1.5.2:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
@@ -2512,7 +2512,7 @@ snapshots:
     dependencies:
       mime-db: 1.54.0
 
-  minimatch@11.0.19:
+  minimatch@11.0.20:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.9
       brace-expansion: 5.1.6
@@ -2810,7 +2810,7 @@ snapshots:
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
-      magic-string: 1.5.1
+      magic-string: 1.5.2
       obug: 3.0.0
       picomatch: 4.0.7
       std-env: 4.3.0
