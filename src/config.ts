@@ -56,7 +56,7 @@ const configSchema = z.object({
           code: "custom",
           message: `UNIFI_NETWORK_WRITE_TOOLS names unknown write tools or groups: ${unknown.join(", ")}. Groups: ${Object.keys(WRITE_TOOL_GROUPS).join(", ")}. Tools: ${WRITE_TOOLS.join(", ")}. Use "none" for no write tools.`,
         });
-        return z.NEVER;
+        return tools;
       }
       return tools;
     })
